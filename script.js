@@ -235,10 +235,7 @@ document.addEventListener('DOMContentLoaded', () => {
             }
             galleryMain.src = full;
             galleryMain.alt = alt;
-            if (galleryLink) {
-                galleryLink.href = full;
-                galleryLink.classList.toggle('is-mobile', thumb.dataset.form === 'portrait');
-            }
+            if (galleryLink) galleryLink.href = full;
 
             galleryThumbs.forEach((t) => {
                 t.classList.toggle('active', t === thumb);
