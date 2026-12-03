@@ -1,0 +1,21 @@
+# OS / editor
+.DS_Store
+Thumbs.db
+*.log
+.vscode/
+.idea/
+
+# Dependencies / build (none currently, kept for safety)
+node_modules/
+dist/
+build/
+
+# Env / secrets — never commit
+.env
+.env.*
+*.pem
+*.key
+
+# QA / temp tooling
+qa/
+*.tmp

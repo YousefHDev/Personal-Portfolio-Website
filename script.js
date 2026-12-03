@@ -1,188 +1,160 @@
 // ============================================
-// PORTFOLIO - MAIN APPLICATION
+// PORTFOLIO — MAIN APPLICATION
 // ============================================
 
 document.addEventListener('DOMContentLoaded', () => {
     'use strict';
 
     // ============================================
-    // 1. DARK MODE TOGGLE
+    // 1. NAVBAR SCROLL STATE
     // ============================================
-    const themeToggle = document.getElementById('themeToggle');
-    const htmlElement = document.documentElement;
-    const icon = themeToggle.querySelector('i');
+    const navbar = document.getElementById('navbar');
 
-    // Check saved theme
-    const savedTheme = localStorage.getItem('theme') || 'light';
-    htmlElement.setAttribute('data-theme', savedTheme);
-    updateIcon(savedTheme);
-
-    themeToggle.addEventListener('click', () => {
-        const currentTheme = htmlElement.getAttribute('data-theme');
-        const newTheme = currentTheme === 'light' ? 'dark' : 'light';
-        htmlElement.setAttribute('data-theme', newTheme);
-        localStorage.setItem('theme', newTheme);
-        updateIcon(newTheme);
-    });
-
-    function updateIcon(theme) {
-        icon.className = theme === 'light' ? 'fas fa-moon' : 'fas fa-sun';
-    }
+    const onScroll = () => {
+        navbar.classList.toggle('scrolled', window.scrollY > 24);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
 
     // ============================================
-    // 2. MOBILE HAMBURGER MENU
+    // 2. MOBILE NAVIGATION
     // ============================================
     const hamburger = document.getElementById('hamburger');
     const navLinks = document.getElementById('navLinks');
 
+    const closeMenu = () => {
+        hamburger.classList.remove('active');
+        navLinks.classList.remove('open');
+        hamburger.setAttribute('aria-expanded', 'false');
+    };
+
     hamburger.addEventListener('click', () => {
-        hamburger.classList.toggle('active');
-        navLinks.classList.toggle('open');
+        const open = navLinks.classList.toggle('open');
+        hamburger.classList.toggle('active', open);
+        hamburger.setAttribute('aria-expanded', String(open));
     });
 
-    // Close menu on link click
-    document.querySelectorAll('.nav-links a').forEach((link) => {
-        link.addEventListener('click', () => {
-            hamburger.classList.remove('active');
-            navLinks.classList.remove('open');
-        });
+    navLinks.querySelectorAll('a').forEach((link) => {
+        link.addEventListener('click', closeMenu);
     });
 
-    // Close menu on outside click
     document.addEventListener('click', (e) => {
         if (!navLinks.contains(e.target) && !hamburger.contains(e.target)) {
-            hamburger.classList.remove('active');
-            navLinks.classList.remove('open');
+            closeMenu();
         }
     });
 
-    // ============================================
-    // 3. NAVBAR SCROLL EFFECT
-    // ============================================
-    const navbar = document.getElementById('navbar');
-    let lastScroll = 0;
-
-    window.addEventListener('scroll', () => {
-        const currentScroll = window.pageYOffset;
-        if (currentScroll > 50) {
-            navbar.classList.add('scrolled');
-        } else {
-            navbar.classList.remove('scrolled');
-        }
-        lastScroll = currentScroll;
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeMenu();
     });
 
     // ============================================
-    // 4. ACTIVE NAV LINK HIGHLIGHT
+    // 3. ACTIVE NAV LINK
     // ============================================
     const sections = document.querySelectorAll('section[id]');
-    const navLinksAll = document.querySelectorAll('.nav-links a');
+    const navAnchors = document.querySelectorAll('.nav-links a');
 
-    window.addEventListener('scroll', () => {
-        let current = '';
-        sections.forEach((section) => {
-            const sectionTop = section.offsetTop - 120;
-            if (window.pageYOffset >= sectionTop) {
-                current = section.getAttribute('id');
-            }
-        });
-
-        navLinksAll.forEach((link) => {
-            link.classList.remove('active');
-            if (link.getAttribute('href') === `#${current}`) {
-                link.classList.add('active');
-            }
-        });
-    });
+    const sectionObserver = new IntersectionObserver(
+        (entries) => {
+            entries.forEach((entry) => {
+                if (!entry.isIntersecting) return;
+                const id = entry.target.getAttribute('id');
+                navAnchors.forEach((a) => {
+                    a.classList.toggle('active', a.getAttribute('href') === `#${id}`);
+                });
+            });
+        },
+        { rootMargin: '-40% 0px -55% 0px' }
+    );
+    sections.forEach((s) => sectionObserver.observe(s));
 
     // ============================================
-    // 5. TYPING EFFECT
+    // 4. SCROLL REVEAL
     // ============================================
-    const typingText = document.getElementById('typingText');
-    const roles = [
-        'Full Stack Developer',
-        'Backend Specialist',
-        'API Architect',
-        'Problem Solver',
-        'JavaScript Developer',
-    ];
-    let roleIndex = 0;
-    let charIndex = 0;
-    let isDeleting = false;
-
-    function typeEffect() {
-        const currentRole = roles[roleIndex];
-        if (isDeleting) {
-            typingText.textContent = currentRole.substring(0, charIndex - 1);
-            charIndex--;
-        } else {
-            typingText.textContent = currentRole.substring(0, charIndex + 1);
-            charIndex++;
-        }
-
-        if (!isDeleting && charIndex === currentRole.length) {
-            isDeleting = true;
-            setTimeout(typeEffect, 3000);
-            return;
-        }
-
-        if (isDeleting && charIndex === 0) {
-            isDeleting = false;
-            roleIndex = (roleIndex + 1) % roles.length;
-            setTimeout(typeEffect, 500);
-            return;
-        }
-
-        const speed = isDeleting ? 50 : 100;
-        setTimeout(typeEffect, speed);
-    }
-
-    typeEffect();
+    const revealObserver = new IntersectionObserver(
+        (entries) => {
+            entries.forEach((entry) => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('visible');
+                    revealObserver.unobserve(entry.target);
+                }
+            });
+        },
+        { threshold: 0.12 }
+    );
+    document.querySelectorAll('.reveal').forEach((el) => revealObserver.observe(el));
 
     // ============================================
-    // 6. PROJECTS DATA & RENDER - UPDATED WITH IMAGES
+    // 5. HERO STAT COUNTERS
+    // ============================================
+    const counters = document.querySelectorAll('.stat-num');
+    const counterObserver = new IntersectionObserver(
+        (entries) => {
+            entries.forEach((entry) => {
+                if (!entry.isIntersecting) return;
+                const el = entry.target;
+                const target = parseInt(el.dataset.count, 10);
+                const duration = 1200;
+                const start = performance.now();
+
+                const tick = (now) => {
+                    const p = Math.min((now - start) / duration, 1);
+                    const eased = 1 - Math.pow(1 - p, 3);
+                    el.textContent = Math.round(target * eased);
+                    if (p < 1) requestAnimationFrame(tick);
+                };
+                requestAnimationFrame(tick);
+                counterObserver.unobserve(el);
+            });
+        },
+        { threshold: 0.6 }
+    );
+    counters.forEach((c) => counterObserver.observe(c));
+
+    // ============================================
+    // 6. PROJECTS DATA & RENDER
     // ============================================
     const projects = [
         {
-            title: 'PlayStation Cafe management System',
+            title: 'Job Search Platform',
             description:
-                'Full management dashboard for PlayStation cafes featuring real-time gaming station tracking, session billing, hourly rates, and admin controls.',
-            tech: ['React.js', 'Node.js', 'Express.js', 'MongoDB', 'Tailwind CSS'],
-            liveUrl: 'https://play-station-caf-management-system-one.vercel.app',
-            githubUrl: 'https://yousefhdev.github.io/PlayStation-Caf-Management-System/',
-            image: 'image/P1.png',
+                'Full backend system with 25+ RESTful endpoints, JWT auth across 3 roles (Admin, Company, User), OTP verification, real-time chat, and MongoDB schema design.',
+            tech: ['Node.js', 'Express.js', 'MongoDB', 'JWT', 'Socket.IO'],
+            liveUrl: null,
+            githubUrl: 'https://github.com/YousefHDev/Job-Search-App',
+            image: null,
         },
         {
-            title: 'VibeSpace-Social media Application',
+            title: 'Social Media Full Stack API',
             description:
-                'Modular social platform with 20+ API endpoints, JWT authentication, file upload handling, and GraphQL integration for optimized queries.',
+                'Modular backend with 20+ endpoints across Auth, Post, Comment, and User modules — JWT auth, file uploads, and service-layer architecture.',
             tech: ['Node.js', 'GraphQL', 'MongoDB', 'JWT', 'Multer'],
             liveUrl: 'https://social-media-application-7jyg.vercel.app/',
-            githubUrl: 'https://yousefhdev.github.io/Social-Media-Application/',
+            githubUrl: 'https://github.com/YousefHDev/Social-Media-Application',
             image: 'image/CapturE.jpg',
         },
         {
-            title: 'Saraha Anonymous Messages',
+            title: 'Saraha — Anonymous Messages',
             description:
-                'Secure anonymous messaging backend with 15+ API endpoints, JWT authentication, user management, and clean service-controller pattern.',
-            tech: ['Node.js', 'Express.js', 'MongoDB', 'JWT', 'Validation'],
+                'Secure anonymous messaging backend with 15+ endpoints, JWT authentication, user management, and clean service-controller pattern.',
+            tech: ['Node.js', 'Express.js', 'MongoDB', 'JWT'],
             liveUrl: 'https://saraha-anonymous-messages-platform-taupe.vercel.app',
             githubUrl: 'https://github.com/YousefHDev/Saraha-Anonymous-messages',
             image: 'image/Capture.png',
         },
         {
-            title: 'DevJobs',
+            title: 'DevJobs — Job Listing Platform',
             description:
-                'Modern job listing platform with React.js, responsive design, dark mode, search, filtering, pagination, and reusable components.',
-            tech: ['React.js', 'CSS3', 'React Router', 'JavaScript'],
+                'Responsive job listing frontend with search, filtering, pagination, dark mode, and reusable React components in a mobile-first layout.',
+            tech: ['React.js', 'JavaScript', 'CSS3', 'React Router'],
             liveUrl: 'https://dev-jobs-landing-page.vercel.app/',
-            githubUrl: 'https://github.com/YousefHDev/DevJobs',
+            githubUrl: 'https://github.com/YousefHDev/DevJobs-Landing-Page',
             image: 'image/Screenshot 2026-08-06 185509.png',
         },
         {
             title: 'Movie Explorer',
             description:
-                'Movie browsing app with OMDb API integration, favorites system, loading states, error handling, and Netflix-inspired dark theme.',
+                'Movie browsing app with OMDb API integration, favorites system, loading states, error handling, and a dark themed UI.',
             tech: ['React.js', 'Axios', 'OMDb API', 'LocalStorage'],
             liveUrl: 'https://movie-explorer-yhdev.vercel.app/',
             githubUrl: 'https://github.com/YousefHDev/Movie-Explorer',
@@ -193,60 +165,94 @@ document.addEventListener('DOMContentLoaded', () => {
     const projectsGrid = document.getElementById('projectsGrid');
 
     projects.forEach((project, index) => {
-        const card = document.createElement('div');
+        const card = document.createElement('article');
         card.className = 'project-card';
-        card.style.transitionDelay = `${index * 100}ms`;
+
+        const overlayTags = project.tech
+            .map((t) => `<span class="tag">${t}</span>`)
+            .join('');
+
+        const imageBlock = project.image
+            ? `<div class="project-image">
+                   <img src="${project.image}" alt="${project.title}" loading="lazy" />
+                   <div class="project-overlay">${overlayTags}</div>
+               </div>`
+            : '';
+
+        const liveLink = project.liveUrl
+            ? `<a href="${project.liveUrl}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-ghost">
+                   <i class="fas fa-external-link-alt"></i> Live Demo
+               </a>`
+            : '';
 
         card.innerHTML = `
-            <div class="project-image">
-                <img src="${project.image}" alt="${project.title}" loading="lazy" />
-                <div class="project-overlay">
-                    <div class="project-tech">
-                        ${project.tech.map(t => `<span>${t}</span>`).join('')}
-                    </div>
-                </div>
-            </div>
+            ${imageBlock}
             <div class="project-info">
+                ${!project.image ? `<div class="tag-list" style="margin-bottom:0.9rem">${overlayTags}</div>` : ''}
                 <h3>${project.title}</h3>
                 <p>${project.description}</p>
                 <div class="project-links">
-                    <a href="${project.liveUrl}" target="_blank" class="live-link">
-                        <i class="fas fa-external-link-alt"></i> Live Demo
-                    </a>
-                    <a href="${project.githubUrl}" target="_blank" class="code-link">
-                        <i class="fab fa-github"></i> Source Code
+                    ${liveLink}
+                    <a href="${project.githubUrl}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-ghost">
+                        <i class="fab fa-github"></i> Source
                     </a>
                 </div>
             </div>
         `;
 
         projectsGrid.appendChild(card);
+
+        // Stagger reveal once inserted
+        setTimeout(() => card.classList.add('visible'), 60 + index * 90);
     });
 
     // ============================================
-    // 7. PROJECT CARDS SCROLL ANIMATION
+    // 7b. EL-DOD SCREENSHOT GALLERY
     // ============================================
-    const projectCards = document.querySelectorAll('.project-card');
+    const galleryMain = document.getElementById('galleryMainImg');
+    const gallerySource = document.getElementById('galleryMainSource');
+    const galleryLink = galleryMain ? galleryMain.closest('a') : null;
+    const galleryThumbs = document.querySelectorAll('.gallery-thumb');
 
-    const projectObserver = new IntersectionObserver(
-        (entries) => {
-            entries.forEach((entry) => {
-                if (entry.isIntersecting) {
-                    entry.target.classList.add('visible');
-                }
+    // Keep intrinsic dimensions in sync to preserve aspect ratio / reduce CLS
+    if (galleryMain) {
+        galleryMain.addEventListener('load', () => {
+            if (galleryMain.naturalWidth && galleryMain.naturalHeight) {
+                galleryMain.setAttribute('width', galleryMain.naturalWidth);
+                galleryMain.setAttribute('height', galleryMain.naturalHeight);
+            }
+        });
+    }
+
+    galleryThumbs.forEach((thumb) => {
+        thumb.addEventListener('click', () => {
+            const full = thumb.dataset.full;
+            const alt = thumb.dataset.alt;
+            if (!full || !galleryMain) return;
+
+            if (gallerySource) {
+                gallerySource.setAttribute('srcset', full.replace(/\.jpg$/, '.webp'));
+            }
+            galleryMain.src = full;
+            galleryMain.alt = alt;
+            if (galleryLink) {
+                galleryLink.href = full;
+                galleryLink.classList.toggle('is-mobile', thumb.dataset.form === 'portrait');
+            }
+
+            galleryThumbs.forEach((t) => {
+                t.classList.toggle('active', t === thumb);
+                t.setAttribute('aria-pressed', String(t === thumb));
             });
-        },
-        { threshold: 0.1 }
-    );
-
-    projectCards.forEach((card) => {
-        projectObserver.observe(card);
+        });
     });
 
     // ============================================
-    // 8. CONTACT FORM
+    // 8. CONTACT FORM → MAILTO
     // ============================================
     const contactForm = document.getElementById('contactForm');
+    const formNote = document.getElementById('formNote');
+    const TO = 'adhamh430@gmail.com';
 
     contactForm.addEventListener('submit', (e) => {
         e.preventDefault();
@@ -256,98 +262,37 @@ document.addEventListener('DOMContentLoaded', () => {
         const subject = document.getElementById('subject').value.trim();
         const message = document.getElementById('message').value.trim();
 
-        // Simple validation
         if (!name || !email || !subject || !message) {
-            alert('⚠️ Please fill in all fields.');
+            formNote.textContent = 'Please fill in all fields.';
+            formNote.classList.add('error');
             return;
         }
 
-        if (!email.includes('@') || !email.includes('.')) {
-            alert('⚠️ Please enter a valid email address.');
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+            formNote.textContent = 'Please enter a valid email address.';
+            formNote.classList.add('error');
             return;
         }
 
-        // Simulate sending
-        const btn = contactForm.querySelector('.btn-primary');
-        const originalText = btn.innerHTML;
-        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Sending...';
-        btn.disabled = true;
+        formNote.classList.remove('error');
+        formNote.textContent = 'Opening your email client…';
+
+        const body = `Name: ${name}\nEmail: ${email}\n\n${message}`;
+        const mailto =
+            `mailto:${TO}` +
+            `?subject=${encodeURIComponent(subject)}` +
+            `&body=${encodeURIComponent(body)}`;
+
+        window.location.href = mailto;
 
         setTimeout(() => {
-            alert('✅ Message sent successfully! I\'ll get back to you soon.');
-            contactForm.reset();
-            btn.innerHTML = originalText;
-            btn.disabled = false;
-        }, 2000);
+            formNote.textContent =
+                'If your email client did not open, write directly to adhamh430@gmail.com';
+        }, 1500);
     });
 
     // ============================================
-    // 9. FOOTER YEAR
+    // 8. FOOTER YEAR
     // ============================================
     document.getElementById('currentYear').textContent = new Date().getFullYear();
-
-    // ============================================
-    // 10. SMOOTH SCROLL FOR NAV LINKS
-    // ============================================
-    document.querySelectorAll('a[href^="#"]').forEach((anchor) => {
-        anchor.addEventListener('click', function (e) {
-            const href = this.getAttribute('href');
-            if (href === '#') return;
-            e.preventDefault();
-            const target = document.querySelector(href);
-            if (target) {
-                target.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            }
-        });
-    });
-
-    // ============================================
-    // 11. PROGRESS BAR ANIMATION ON SCROLL
-    // ============================================
-    const progressBars = document.querySelectorAll('.progress');
-
-    const progressObserver = new IntersectionObserver(
-        (entries) => {
-            entries.forEach((entry) => {
-                if (entry.isIntersecting) {
-                    const bar = entry.target;
-                    const width = bar.style.width;
-                    bar.style.width = '0%';
-                    setTimeout(() => {
-                        bar.style.width = width;
-                    }, 200);
-                }
-            });
-        },
-        { threshold: 0.3 }
-    );
-
-    progressBars.forEach((bar) => {
-        progressObserver.observe(bar);
-    });
-
-    // ============================================
-    // 12. SCROLL REVEAL FOR SECTIONS
-    // ============================================
-    const sectionObserver = new IntersectionObserver(
-        (entries) => {
-            entries.forEach((entry) => {
-                if (entry.isIntersecting) {
-                    entry.target.style.opacity = '1';
-                    entry.target.style.transform = 'translateY(0)';
-                }
-            });
-        },
-        { threshold: 0.1 }
-    );
-
-    document.querySelectorAll('section').forEach((section) => {
-        section.style.opacity = '0';
-        section.style.transform = 'translateY(30px)';
-        section.style.transition = 'opacity 0.6s ease, transform 0.6s ease';
-        sectionObserver.observe(section);
-    });
-
-    console.log('🚀 Portfolio loaded successfully!');
-    console.log('👋 Built by Yousef Hesham');
 });
