@@ -245,14 +245,24 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     // ============================================
-    // 8. CONTACT FORM → MAILTO
+    // 8. CONTACT FORM → FORMSPREE
     // ============================================
+    // TODO: replace with your Formspree endpoint, e.g.
+    // 'https://formspree.io/f/AbCdEfGh'
+    const FORMSPREE_ENDPOINT = 'https://formspree.io/f/mljnrvov';
+    const TO = 'adhamh430@gmail.com';
+    const ENDPOINT_CONFIGURED = !FORMSPREE_ENDPOINT.includes('YOUR_FORM_ID');
+
     const contactForm = document.getElementById('contactForm');
     const formNote = document.getElementById('formNote');
-    const TO = 'adhamh430@gmail.com';
+    const replyToInput = document.getElementById('replyTo');
+    const submitBtn = contactForm.querySelector('button[type="submit"]');
+    const submitBtnHTML = submitBtn.innerHTML;
+    let submitting = false;
 
-    contactForm.addEventListener('submit', (e) => {
+    contactForm.addEventListener('submit', async (e) => {
         e.preventDefault();
+        if (submitting) return;
 
         const name = document.getElementById('name').value.trim();
         const email = document.getElementById('email').value.trim();
@@ -271,21 +281,46 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
         }
 
-        formNote.classList.remove('error');
-        formNote.textContent = 'Opening your email client…';
+        // Honeypot: bots fill hidden fields — drop silently
+        if (contactForm.querySelector('[name="_gotcha"]').value) return;
 
-        const body = `Name: ${name}\nEmail: ${email}\n\n${message}`;
-        const mailto =
-            `mailto:${TO}` +
-            `?subject=${encodeURIComponent(subject)}` +
-            `&body=${encodeURIComponent(body)}`;
-
-        window.location.href = mailto;
-
-        setTimeout(() => {
+        if (!ENDPOINT_CONFIGURED) {
             formNote.textContent =
-                'If your email client did not open, write directly to adhamh430@gmail.com';
-        }, 1500);
+                `Form delivery is not configured yet — please email ${TO} directly.`;
+            formNote.classList.add('error');
+            return;
+        }
+
+        submitting = true;
+        submitBtn.disabled = true;
+        submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Sending…';
+        formNote.classList.remove('error');
+        formNote.textContent = 'Sending your message…';
+
+        try {
+            replyToInput.value = email;
+            const res = await fetch(FORMSPREE_ENDPOINT, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    Accept: 'application/json',
+                },
+                body: JSON.stringify({ name, email, _replyto: email, subject, message }),
+            });
+
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+            formNote.textContent = "Message sent — I'll get back to you soon.";
+            contactForm.reset();
+        } catch {
+            formNote.textContent =
+                `Something went wrong — please email ${TO} directly.`;
+            formNote.classList.add('error');
+        } finally {
+            submitting = false;
+            submitBtn.disabled = false;
+            submitBtn.innerHTML = submitBtnHTML;
+        }
     });
 
     // ============================================
